@@ -48,8 +48,9 @@ export default {
 
     return joinParagraphLines(
       line.replace(/ Thanks (\[@.+?)! - /, (_, authors) => {
+        // changelog-github v1 separates authors with ", ", v2 with ","
         const remainingAuthors = authors
-          .split(", ")
+          .split(/, ?/)
           .filter(
             (author) =>
               !excludedAuthors.some((name) => author.startsWith(`[@${name}]`)),
