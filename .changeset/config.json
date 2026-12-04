@@ -3,8 +3,11 @@
   "access": "public",
   "baseBranch": "main",
   "changelog": [
-    "@changesets/changelog-github",
-    { "repo": "kachkaev/suppress-exit-code", "disableThanks": true }
+    "./changelog.mjs",
+    {
+      "repo": "kachkaev/suppress-exit-code",
+      "authorsWithoutThanks": ["kachkaev"]
+    }
   ],
   "commit": false,
   "format": "prettier"

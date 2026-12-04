@@ -22,6 +22,10 @@ export default defineConfig({
    * Upstream fix: https://github.com/streetsidesoftware/cspell/pull/8976
    */
   gitignoreRoot: ".",
+  ignoreRegExpList: [
+    // GitHub handles in links, e.g. the changelog's "Thanks [@login](…)!"
+    String.raw`/\[@[\w-]+\]\(https:\/\/github\.com\/[\w-]+\)/g`,
+  ],
   ignorePaths: [".git/**", ".husky/_/**", "node_modules/**", "pnpm-lock.yaml"],
   language: "en",
   minWordLength: 3,
