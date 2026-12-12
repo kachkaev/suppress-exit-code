@@ -72,7 +72,7 @@
     "@kachkaev/prettier-config": "2.2.1",
     "@tsconfig/strictest": "2.0.9",
     "@types/cross-spawn": "6.0.6",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@typescript/native": "npm:typescript@7.0.2",
     "cspell": "10.7.0",
     "eslint": "10.16.0",
