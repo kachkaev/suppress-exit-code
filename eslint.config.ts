@@ -51,4 +51,13 @@ export default defineConfig([
       ],
     },
   },
+
+  {
+    files: [".changeset/changelog.js"],
+    rules: {
+      "@typescript-eslint/explicit-module-boundary-types": "off", // The rule does not read JSDoc, which is where the types are; tsc checks them.
+      "import/no-default-export": "off", // Changesets loads the default export.
+      "import/no-extraneous-dependencies": "off", // The file runs at release time and is not published, so it can use devDependencies.
+    },
+  },
 ]);

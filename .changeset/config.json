@@ -3,7 +3,7 @@
   "access": "public",
   "baseBranch": "main",
   "changelog": [
-    "./changelog.mjs",
+    "./changelog.js",
     {
       "repo": "kachkaev/suppress-exit-code",
       "authorsWithoutThanks": ["kachkaev"]
