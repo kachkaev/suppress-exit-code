@@ -30,6 +30,7 @@ jobs:
       id-token: write
       pull-requests: write
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,13 +63,6 @@ jobs:
           fi
 
       - name: Create release pull request or publish to npm
-        # There is no floating `v2` tag for this action, so the pinned SHA is
-        # the v2.0.0 release commit. v2 renamed every input it kept from v1
-        # (`publish` → `publish-script` and so on), dropped `NPM_TOKEN` and
-        # `.npmrc` handling in favor of npm trusted publishing, and no longer
-        # reads a `GITHUB_TOKEN` environment variable – the token now comes
-        # from the `github-token` input, which defaults to `github.token`.
-        #
         # The action passes a `CHANGESETS_OUTPUT` environment variable to the
         # publish script and reads the file it points at to learn which tags to
         # push and which GitHub releases to create. `pnpm run` forwards the
