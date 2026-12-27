@@ -23,7 +23,8 @@ export default defineConfig([
   ),
 
   {
-    ignores: [".husky/**"],
+    // ESLint does not read `.gitignore`, so git worktrees in this folder would be linted too
+    ignores: [".claude/**"],
   },
 
   {
