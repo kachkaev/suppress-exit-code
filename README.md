@@ -79,8 +79,38 @@ pnpm lint
 pnpm fix
 ```
 
-Tests run the real binary, so they cover the `node_modules/.bin` shims too.
-CI repeats them on Linux, macOS and Windows across the supported Node versions.
+The tests of the wrapper run `main.js` directly.
+A separate CI job installs the packed tarball and calls the wrapper through its `node_modules/.bin` shim, as a consumer would.
+CI covers Linux, macOS and Windows, and repeats the tests on several Node majors.
+
+There are two TypeScript versions in `devDependencies`: `@typescript/native` provides the `tsc` binary, while `typescript` is an older one that ESLint plugins still need.
+
+### Pull requests
+
+Changes land on `main` through squash-merged pull requests with green CI.
+The pull request title becomes the commit message – write it as an imperative sentence without a prefix, e.g. “Skip npm publish when the version is already tagged”.
+
+If a change affects users of the package, run `pnpm changeset` and commit the generated file – its text ends up in the changelog.
+CI does not check for a missing changeset.
+
+### Releases
+
+Once there are changesets on `main`, a bot opens a “Version packages” pull request and keeps it up to date.
+Merging it publishes to npm and creates a GitHub release, so do not edit `version` in `package.json` or `CHANGELOG.md` by hand.
+CI on that pull request may wait for a maintainer to approve the run.
+
+### Supported Node versions
+
+To add or drop a major, update:
+
+- the test matrix in `.github/workflows/ci.yaml`
+- the required checks in the `main` ruleset on GitHub, which name each matrix job (maintainers only)
+
+To raise the minimum, also update the places below, run `pnpm install` and add a `major` changeset:
+
+- `engines` and `devEngines` in `package.json`
+- `allowedVersions` in `.github/renovate.json`
+- [Installation](#installation) above
 
 ## License
 
