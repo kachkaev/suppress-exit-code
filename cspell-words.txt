@@ -1,13 +1,11 @@
 cincodenada
 dedupe
 env
-euo
 Kachkaev
 knip
 PATHEXT
 pipefail
 risu
-subshells
 tgz
 tsc
 utf
