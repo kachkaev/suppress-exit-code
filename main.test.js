@@ -1,3 +1,7 @@
+import { mkdtemp, rm, symlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
 import { execa } from "execa";
 import { describe, expect, it } from "vitest";
 
@@ -101,6 +105,38 @@ describe("suppress-exit-code", () => {
     }
     expect(result.exitCode).toEqual(0);
   });
+
+  it("Exits with zero when spawning the command throws", async () => {
+    // Unlike for a missing command, there is no `error` event in these cases.
+    // Node throws when given an empty command. On Windows that command ends up
+    // in `cmd.exe`, but `cross-spawn` refuses to pass a line break there
+    const result = await runWrapper(
+      process.platform === "win32"
+        ? ["definitely-not-a-real-command", "a\r\nb"]
+        : [""],
+    );
+    expect(result.stdout).toEqual("");
+    expect(result.stderr).toEqual("");
+    expect(result.exitCode).toEqual(0);
+  });
+
+  // Creating a symlink on Windows requires extra privileges
+  it.runIf(process.platform !== "win32")(
+    "Works when invoked under a different name",
+    async () => {
+      const directory = await mkdtemp(path.join(tmpdir(), "wrapper-test-"));
+      try {
+        const link = path.join(directory, "renamed");
+        await symlink(path.resolve("main.js"), link);
+        const result = await execa(link, ["echo", "hello"], { reject: false });
+        expect(result.stdout).toEqual("hello");
+        expect(result.stderr).toEqual("");
+        expect(result.exitCode).toEqual(0);
+      } finally {
+        await rm(directory, { recursive: true });
+      }
+    },
+  );
 
   it("Runs a locally installed binary", async () => {
     // `preferLocal` puts `node_modules/.bin` into the PATH of the wrapper, which
