@@ -18,7 +18,8 @@ function runWrapper(args, options) {
   return execa("./main.js", args, { reject: false, ...options });
 }
 
-describe("suppress-exit-code", () => {
+// Almost all the time goes into waiting for child processes, hence `concurrent`
+describe.concurrent("suppress-exit-code", () => {
   it("Does not work without arguments", async () => {
     const result = await runWrapper([]);
     expect(result.stderr).toEqual("Please specify a child command to run");
