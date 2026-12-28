@@ -1,6 +1,6 @@
 import type { KnipConfig } from "knip";
 
 export default {
-  // The package ships a single file, which Knip already picks up as an entry
-  // point from `bin` in package.json, so no overrides are needed.
+  // The smoke test in CI runs the binary of this very package via `npx`
+  ignoreBinaries: ["suppress-exit-code"],
 } satisfies KnipConfig;

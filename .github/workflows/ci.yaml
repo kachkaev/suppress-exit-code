@@ -24,6 +24,7 @@ jobs:
   checks:
     name: Run checks
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,55 +42,39 @@ jobs:
           restore-keys: |
             cspell-
 
+      # Each lint step runs even if an earlier one has failed, so that a single
+      # CI run shows all lint failures
       - name: Run pnpm lint:cspell
         if: ${{ success() || failure() }}
         run: |
-          if ! pnpm lint:cspell; then
-            echo ''
-            echo ''
-            echo 'ℹ️ ℹ️ ℹ️'
-            echo 'Please fix the above errors locally for the check to pass.'
-            echo 'If you do not see them, try merging the target branch into yours.'
-            echo 'You can add exceptions to `cspell-words.txt`, if necessary.'
-            echo 'ℹ️ ℹ️ ℹ️'
+          pnpm lint:cspell || {
+            echo '::error::Fix the typos or add exceptions to `cspell-words.txt`. If you do not see the errors locally, try merging the target branch into yours.'
             exit 1
-          fi
+          }
 
       - name: Run pnpm lint:eslint
         if: ${{ success() || failure() }}
         run: |
-          if ! pnpm lint:eslint; then
-            echo ''
-            echo ''
-            echo 'ℹ️ ℹ️ ℹ️'
-            echo 'Try running `pnpm fix:eslint` locally to apply autofixes.'
-            echo 'ℹ️ ℹ️ ℹ️'
+          pnpm lint:eslint || {
+            echo '::error::Try running `pnpm fix:eslint` locally to apply autofixes.'
             exit 1
-          fi
+          }
 
       - name: Run pnpm lint:knip
         if: ${{ success() || failure() }}
         run: |
-          if ! pnpm lint:knip; then
-            echo ''
-            echo ''
-            echo 'ℹ️ ℹ️ ℹ️'
-            echo 'Try running `pnpm fix:knip` locally to apply autofixes.'
-            echo 'ℹ️ ℹ️ ℹ️'
+          pnpm lint:knip || {
+            echo '::error::Try running `pnpm fix:knip` locally to apply autofixes.'
             exit 1
-          fi
+          }
 
       - name: Run pnpm lint:markdownlint
         if: ${{ success() || failure() }}
         run: |
-          if ! pnpm lint:markdownlint; then
-            echo ''
-            echo ''
-            echo 'ℹ️ ℹ️ ℹ️'
-            echo 'Try running `pnpm fix:markdownlint` locally to apply autofixes.'
-            echo 'ℹ️ ℹ️ ℹ️'
+          pnpm lint:markdownlint || {
+            echo '::error::Try running `pnpm fix:markdownlint` locally to apply autofixes.'
             exit 1
-          fi
+          }
 
       - name: Load Prettier cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -102,33 +87,25 @@ jobs:
       - name: Run pnpm lint:prettier
         if: ${{ success() || failure() }}
         run: |
-          if ! pnpm lint:prettier; then
-            echo ''
-            echo ''
-            echo 'ℹ️ ℹ️ ℹ️'
-            echo 'Try running `pnpm fix:prettier` locally to apply autofixes.'
-            echo 'ℹ️ ℹ️ ℹ️'
+          pnpm lint:prettier || {
+            echo '::error::Try running `pnpm fix:prettier` locally to apply autofixes.'
             exit 1
-          fi
+          }
 
       - name: Run pnpm lint:tsc
         if: ${{ success() || failure() }}
         run: |
-          if ! pnpm lint:tsc; then
-            echo ''
-            echo ''
-            echo 'ℹ️ ℹ️ ℹ️'
-            echo 'Please fix the above errors locally for the check to pass.'
-            echo 'If you do not see them, try merging the target branch into yours.'
-            echo 'ℹ️ ℹ️ ℹ️'
+          pnpm lint:tsc || {
+            echo '::error::If you do not see the above errors locally, try merging the target branch into yours.'
             exit 1
-          fi
+          }
 
   integration-tests:
     name: Integration tests (${{ matrix.os }}, node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
-    # Windows runners default to PowerShell, which does not understand the
-    # `if ! command` syntax used to print remediation hints below
+    timeout-minutes: 10
+    # The scripts below are written for bash, but Windows runners default to
+    # PowerShell
     defaults:
       run:
         shell: bash
@@ -148,33 +125,26 @@ jobs:
           runtime: node@${{ matrix.node }}
 
       - name: Run pnpm test
-        if: ${{ success() || failure() }}
         env:
-          # pnpm/setup installs dependencies with `--no-runtime`, so that the
-          # tests run on the matrix Node.js rather than the one in `devEngines`.
-          # With `autoDedupe` on, pnpm 12.8.1 takes that install for an outdated
-          # one before `pnpm test` and adds the `devEngines` Node.js to
-          # node_modules/.bin, which then shadows the matrix one (and makes
-          # every test time out on Windows). Skipping that check keeps the
-          # matrix Node.js.
+          # Keeps the matrix Node.js in use. Without this, and with `autoDedupe`
+          # on, pnpm can take the `--no-runtime` install made by pnpm/setup for
+          # an outdated one and add the `devEngines` Node.js to
+          # node_modules/.bin, where it shadows the matrix one. Seen with pnpm
+          # 12.8.1:
+          # https://github.com/kachkaev/suppress-exit-code/pull/78
           PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: false
         run: |
-          if ! pnpm test; then
-            echo ''
-            echo ''
-            echo 'ℹ️ ℹ️ ℹ️'
-            echo 'Please fix the above test failures locally for the check to pass.'
-            echo 'Note that this package is cross-platform, so a failure can be'
-            echo 'specific to ${{ matrix.os }} and / or to node ${{ matrix.node }}.'
-            echo 'ℹ️ ℹ️ ℹ️'
+          pnpm test || {
+            echo '::error::This package is cross-platform, so the failure can be specific to ${{ matrix.os }} and / or to node ${{ matrix.node }}.'
             exit 1
-          fi
+          }
 
   package-smoke-test:
     name: Smoke-test the packed package (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    # Windows runners default to PowerShell, which does not understand the
-    # `if ! command` syntax used to print remediation hints below
+    timeout-minutes: 10
+    # The scripts below are written for bash, but Windows runners default to
+    # PowerShell
     defaults:
       run:
         shell: bash
@@ -198,29 +168,27 @@ jobs:
       #
       # `pnpm install` is not needed beforehand: nothing is built. Lifecycle
       # scripts are switched off for the same reason – without `node_modules`,
-      # the `husky` binary the `prepare` script calls does not exist yet. The
-      # commands run in a nested bash so that `set -e` applies – an `if !`
-      # condition switches it off for everything it wraps, subshells included
+      # the `husky` binary the `prepare` script calls does not exist yet.
+      #
+      # Every line is a check: `shell: bash` makes GitHub run the script with
+      # `-eo pipefail`, so the first command to fail fails the step. The hint is
+      # a separate step because wrapping these commands in `if !` or `||` would
+      # switch `-e` off
       - name: Pack the package and run the binary from a scratch install
-        if: ${{ success() || failure() }}
+        id: smoke-test
         run: |
-          if ! bash -euo pipefail -c '
-            pnpm pack --config.ignore-scripts=true --out ../suppress-exit-code.tgz
-            mkdir ../smoke-test
-            cd ../smoke-test
-            npm init --yes
-            npm install ../suppress-exit-code.tgz
-            output=$(./node_modules/.bin/suppress-exit-code echo hello | tr -d "\r")
-            test "$output" = hello
-            npx suppress-exit-code node -e "process.exit(42)"
-            npx suppress-exit-code definitely-not-a-real-command
-          '; then
-            echo ''
-            echo ''
-            echo 'ℹ️ ℹ️ ℹ️'
-            echo 'The published package could not be installed or run on ${{ matrix.os }}.'
-            echo 'Check `bin` and `files` in package.json, then reproduce locally with'
-            echo '`pnpm pack` followed by `npm install` of the tarball elsewhere.'
-            echo 'ℹ️ ℹ️ ℹ️'
-            exit 1
-          fi
+          set -u
+          pnpm pack --config.ignore-scripts=true --out ../suppress-exit-code.tgz
+          mkdir ../smoke-test
+          cd ../smoke-test
+          npm init --yes
+          npm install ../suppress-exit-code.tgz
+          output=$(./node_modules/.bin/suppress-exit-code echo hello | tr -d "\r")
+          test "$output" = hello
+          npx suppress-exit-code node -e "process.exit(42)"
+          npx suppress-exit-code definitely-not-a-real-command
+
+      - name: Explain the smoke test failure
+        if: ${{ failure() && steps.smoke-test.outcome == 'failure' }}
+        run: |
+          echo '::error::The packed package could not be installed or run on ${{ matrix.os }}. Check `bin` and `files` in package.json, then reproduce locally with `pnpm pack` followed by `npm install` of the tarball elsewhere.'
